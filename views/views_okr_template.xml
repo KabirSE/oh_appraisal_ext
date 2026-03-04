@@ -1,0 +1,765 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Form View -->
+    <record id="oh_appraisal_okr_template_view_form" model="ir.ui.view">
+        <field name="name">oh.appraisal.okr.template.form</field>
+        <field name="model">oh.appraisal.okr.template</field>
+        <field name="arch" type="xml">
+            <form string="OKR Template">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="toggle_active" type="object" 
+                                class="oe_stat_button" icon="fa-archive">
+                            <field name="active" widget="boolean_button" 
+                                   options='{"terminology": "archive"}'/>
+                        </button>
+                    </div>
+                    
+                    <div class="oe_title">
+                        <label for="name" class="oe_edit_only"/>
+                        <h1>
+                            <field name="name" placeholder="OKR Template Name"/>
+                        </h1>
+                    </div>
+
+                    <group>
+                        <group>
+                            <field name="goal"/>
+                            <field name="priority"/>
+                        </group>
+                        <group>
+                            <field name="company_id" 
+                                groups="base.group_multi_company" 
+                                options="{'no_create': True, 'no_open': True}"
+                                widget="selection"/>
+                            <field name="industry_type" 
+                                   options="{'no_create': True, 'no_open': True}"
+                                   placeholder="Select Industry Type"/>
+                            <field name="department_id" 
+                                            options="{'no_create': True, 'no_open': True}" 
+                                            context="{'default_company_id': company_id}"/>
+                            <button name="action_open_master_template" 
+                                    type="object"
+                                    class="btn btn-link p-0 ml-2"
+                                    invisible="not department_id">
+                                <i class="fa fa-external-link" title="View Department Weightage"/>
+                            </button>
+                            
+                        </group>
+                        <group>
+                            <field name="start_date"/>
+                            <field name="end_date"/>
+                        </group>
+                        <group>
+                            <label for="team_id" string="Team"/>
+                                    <div class="o_row">
+                                        <field name="team_id" 
+                                            options="{'no_create': true, 'no_open': true}"
+                                            context="{'default_company_id': company_id}"
+                                            nolabel="1"
+                                            class="oe_inline"
+                                            readonly="1"/>
+                                        <button name="%(action_oh_appraisal_team)d" 
+                                                type="action" 
+                                                class="btn btn-sm btn-secondary ml-2"
+                                                title="Configure Teams"
+                                                icon="fa-cog"/>
+                                    </div>
+                                    <div class="text-muted">
+                                        Create / Configure Teams from the configure button. 
+                                        Teams are linked to Departments and help in allocating weightages effectively from the down below ↓. 
+                                    </div>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <!-- Objective Section -->
+                        <page string="📋 Objective" name="objective">
+                            <group>
+                                <!-- Department Objective -->
+                                <group string="Department Objective Details">
+                                    <field name="objective_title_department" 
+                                        placeholder="Enter the department objective"/>
+                                    <field name="objective_breakdown_department_ids">
+                                        <list editable="bottom">
+                                            <field name="sequence" widget="handle"/>
+                                            <field name="objective_item" placeholder="Enter objective parameters..."/>
+                                            <field name="priority"/>
+                                        </list>
+                                    </field>
+                                </group>
+
+                                <!-- Role Objective -->
+                                <group string="Role Objective Details">
+                                    <field name="objective_title_role" 
+                                        placeholder="Enter the role objective"/>
+                                    <field name="objective_breakdown_role_ids">
+                                        <list editable="bottom">
+                                            <field name="sequence" widget="handle"/>
+                                            <field name="objective_item" placeholder="Enter objective parameters..."/>
+                                            <field name="priority"/>
+                                        </list>
+                                    </field>
+                                </group>
+
+                                <!-- Common Objective -->
+                                <group string="Common Objective Details">
+                                    <field name="objective_title_common" 
+                                        placeholder="Enter the common objective"/>
+                                    <field name="objective_breakdown_common_ids">
+                                        <list editable="bottom">
+                                            <field name="sequence" widget="handle"/>
+                                            <field name="objective_item" placeholder="Enter objective parameters..."/>
+                                            <field name="priority"/>
+                                        </list>
+                                    </field>
+                                </group>
+                                <!-- Objective Weightage Section -->
+                                <separator string="Objective Weightage"/>
+                                <group>
+                                    <group string="Weightage Distributed">
+                                        <label for="department_budget_functional" string="Available Weightage"/>
+                                        <div>
+                                            <span>Dept: <field name="department_budget_functional" class="oe_inline"/> %</span> |
+                                            <span>Role: <field name="department_budget_role" class="oe_inline"/> %</span> |
+                                            <span>Common: <field name="department_budget_common" class="oe_inline"/> %</span>
+                                        </div>
+                                    </group>
+                                    <group string="Allocated to Teams">
+                                        <label for="allocated_functional" string="Currently Allocated"/>
+                                        <div>
+                                            <span>Dept: <field name="allocated_functional" class="oe_inline"
+                                                decoration-danger="allocated_functional &gt; department_budget_functional"
+                                                decoration-success="allocated_functional &lt;= department_budget_functional"/> %</span> |
+                                            <span>Role: <field name="allocated_role" class="oe_inline"
+                                                decoration-danger="allocated_role &gt; department_budget_role"
+                                                decoration-success="allocated_role &lt;= department_budget_role"/> %</span> |
+                                            <span>Common: <field name="allocated_common" class="oe_inline"/> %</span>
+                                        </div>
+                                    </group>
+                                </group>
+                                    <field name="weightage_ids">
+                                        <list editable="bottom">
+                                            <field name="sequence" widget="handle"/>
+                                            <field name="team_id" 
+                                                options="{'no_create': True, 'no_open': True}"
+                                                domain="[('company_id', '=', parent.company_id), 
+                                                        ('department_id', '=', parent.department_id)]"
+                                                width="200"/>
+                                            <field name="department_weightage" 
+                                                sum="Total Dept %"
+                                                decoration-danger="department_weightage > 0 and parent.allocated_functional > parent.department_budget_functional"
+                                                width="150"/>
+                                            <field name="role_weightage" 
+                                                sum="Total Role %"
+                                                decoration-danger="role_weightage > 0 and parent.allocated_role > parent.department_budget_role"
+                                                width="150"/>
+                                            <field name="common_weightage" 
+                                                sum="Total Common %"
+                                                readonly="1"
+                                                decoration-danger="common_weightage > 0 and parent.allocated_common > parent.department_budget_common"
+                                                width="150"/>
+                                        </list>
+                                    </field>
+                            </group>
+                        </page>
+
+                        <!-- Key Results Section -->
+                        <page string="🎯 Key Results" name="key_results">
+                            <!-- Department Weightage Table -->
+                            <group>
+                                
+                                <group string="Department Key Results &amp; Weightage Distribution" name="department_weightage">
+                                    <group string="Weightage Distributed from Objective Weightage">
+                                        <label for="team_id" string="Available Weightage"/>
+                                        <div>
+                                            <field name="allocated_functional" readonly="1" class="oe_inline"/> %
+                                        </div>
+                                    </group>
+                                    <group string="Currently Distributed">
+                                        <label for="team_id" string="Total Distributed"/>
+                                        <div>
+                                            <field name="department_distributed_total" readonly="1" class="oe_inline"
+                                                decoration-danger="department_distributed_total &gt; allocated_functional"
+                                                decoration-success="department_distributed_total &lt;= allocated_functional"/> %
+                                        </div>
+                                    </group>
+                                </group>
+                                    <!-- DEPARTMENT KEY RESULTS LIST VIEW -->
+                                    <field name="department_key_result_ids" context="{'weightage_type': 'department'}" nolabel="1">
+                                        <list editable="bottom" class="o_key_result_list">
+                                            <!-- Department list fields -->
+                                            <field name="sequence" widget="handle"/>
+                                            <field name="key_objective_breakdown"
+                                                    options="{'no_create': True, 'no_open': True}"
+                                                    domain="[('okr_template_id', '=', parent.id), ('breakdown_type', '=', 'department')]"
+                                                    width="150"/>
+                                            <field name="breakdown_priority" 
+                                                decoration-danger="breakdown_priority == 'high'"
+                                                decoration-warning="breakdown_priority == 'medium'"
+                                                decoration-info="breakdown_priority == 'low'"
+                                                width="80"/>
+                                            <field name="team_id" 
+                                                options="{'no_create': True, 'no_open': True}"
+                                                domain="[('company_id', '=', parent.company_id), 
+                                                        ('department_id', '=', parent.department_id)]"
+                                                width="70"
+                                                help="Select the team responsible for this key result"/>
+                                            <field name="metric" 
+                                                options="{'no_open': True}"
+                                                width="120"/>
+                                            <field name="actual_operator" optional="hide"/>
+                                            <field name="actual_value" width="100"/>
+                                            <field name="target_operator" optional="hide"/>
+                                            <field name="target_value" width="100"/>
+                                            <!-- <field name="achieve" 
+                                                readonly="0"
+                                                width="100"
+                                                help="Achievement status or assessment"/> -->
+                                            <field name="distributed_weightage" sum="Total Distributed %"/>
+                                        </list>
+                                        <form string="Key Result">
+                                            <sheet>
+                                                <div class="oe_title">
+                                                    <label for="key_objective_breakdown"/>
+                                                    <h1>
+                                                        <field name="key_objective_breakdown" 
+                                                                options="{'no_create': True, 'no_open': True}"
+                                                                domain="[('okr_template_id', '=', parent.id), ('breakdown_type', '=', result_type)]"
+                                                                placeholder="Select Objective Breakdown"/>
+                                                    </h1>
+                                                </div>
+                                                
+                                                <group>
+                                                    <group string="Measurement Configuration">
+                                                        <field name="team_id" 
+                                                            options="{'no_create': True, 'no_open': True}"
+                                                            domain="[('company_id', '=', parent.company_id), 
+                                                                    ('department_id', '=', parent.department_id)]"/>
+                                                        <field name="breakdown_priority" readonly="1"/>
+                                                        <field name="metric" 
+                                                            options="{'no_open': True}"
+                                                            help="Type of measurement:\n• Percentage: For percentage-based metrics\n• Count: For numeric quantities\n• Rating: For scale-based ratings\n• Score: For points-based scoring"/>
+                                                        <field name="available_weightage" readonly="1"/>
+                                                        <field name="distributed_weightage"/>
+                                                    </group>
+                                                    <group string="Achievement">
+                                                        <!-- <field name="achieve" 
+                                                            help="Achievement status or assessment (To be configured)"
+                                                            placeholder="Enter achievement details"/> -->
+                                                        <field name="sequence"/>
+                                                    </group>
+                                                </group>
+
+                                                <group string="Target Value Configuration">
+                                                    <group string="Target Specification">
+                                                        <label for="target_operator" string="Target Criteria"/>
+                                                        <div class="o_row">
+                                                            <field name="target_operator" 
+                                                                class="oe_inline"
+                                                                help="Comparison operator (=, ≠, &gt;, &lt;, ≥, ≤)"/>
+                                                            <field name="target_value" 
+                                                                class="oe_inline"
+                                                                help="Target numeric value to achieve"/>
+                                                            <field name="target_unit" 
+                                                                placeholder="Unit (e.g., units, %, hours)" 
+                                                                class="oe_inline"
+                                                                help="Unit of measurement"/>
+                                                        </div>
+                                                    </group>
+                                                    <group>
+                                                        <field name="target_period" 
+                                                            placeholder="Time period (e.g., Q1, monthly)"
+                                                            help="Period for target achievement"/>
+                                                        <field name="target_display" readonly="1"
+                                                            help="Formatted target display"/>
+                                                    </group>
+                                                </group>
+
+                                                <group string="Actual Value Configuration">
+                                                    <group string="Actual Achievement">
+                                                        <label for="actual_operator" string="Actual Criteria"/>
+                                                        <div class="o_row">
+                                                            <field name="actual_operator" 
+                                                                class="oe_inline"
+                                                                help="Comparison operator for actual value"/>
+                                                            <field name="actual_value" 
+                                                                class="oe_inline"
+                                                                help="Actual numeric value achieved/measured"/>
+                                                            <field name="actual_unit" 
+                                                                placeholder="Unit" 
+                                                                class="oe_inline"
+                                                                help="Unit of actual measurement"/>
+                                                        </div>
+                                                    </group>
+                                                    <group>
+                                                        <field name="actual_period" 
+                                                            placeholder="Time period"
+                                                            help="Period of actual measurement"/>
+                                                        <field name="actual_display" readonly="1"
+                                                            help="Formatted actual value display"/>
+                                                    </group>
+                                                </group>
+                                                <field name="result_type" invisible="1" force_save="1"/>
+                                            </sheet>
+                                        </form>
+                                    </field>
+                                    <group string="Role Key Results &amp; Weightage Distribution" name="role_weightage">
+                                        <group string="Weightage Distributed from Objective Weightage">
+                                            <label for="team_id" string="Available Weightage"/>
+                                            <div>
+                                                <field name="allocated_role" readonly="1" class="oe_inline"/> %
+                                            </div>
+                                        </group>
+                                        <group string="Currently Distributed">
+                                            <label for="team_id" string="Total Distributed"/>
+                                            <div>
+                                                <field name="role_distributed_total" readonly="1" class="oe_inline"
+                                                    decoration-danger="role_distributed_total &gt; allocated_role"
+                                                    decoration-success="role_distributed_total &lt;= allocated_role"/> %
+                                            </div>
+                                        </group>
+                                    </group>
+                                    <!-- ROLE KEY RESULTS LIST VIEW -->
+                                    <field name="role_key_result_ids" context="{'weightage_type': 'role'}" nolabel="1">
+                                        <list editable="bottom" class="o_key_result_list">
+                                            <!-- Role list fields -->
+                                            <field name="sequence" widget="handle"/>
+                                            <field name="key_objective_breakdown"
+                                                    options="{'no_create': True, 'no_open': True}"
+                                                    domain="[('okr_template_id', '=', parent.id), ('breakdown_type', '=', 'role')]"
+                                                    width="150"/>
+                                            <field name="breakdown_priority" 
+                                                decoration-danger="breakdown_priority == 'high'"
+                                                decoration-warning="breakdown_priority == 'medium'"
+                                                decoration-info="breakdown_priority == 'low'"
+                                                width="100"/>
+                                            <field name="team_id" 
+                                                options="{'no_create': True, 'no_open': True}"
+                                                domain="[('company_id', '=', parent.company_id), 
+                                                        ('department_id', '=', parent.department_id)]"
+                                                width="120"/>
+                                            <field name="metric" 
+                                                options="{'no_open': True}"
+                                                width="120"/>
+                                            <field name="actual_operator" optional="hide"/>
+                                            <field name="actual_value" width="100"/>
+                                            <field name="target_operator" optional="hide"/>
+                                            <field name="target_value" width="100"/>
+                                            <!-- <field name="achieve" 
+                                                readonly="0"
+                                                width="100"
+                                                help="Achievement status or assessment"/> -->
+                                            <field name="distributed_weightage" sum="Total Distributed %"/>
+                                        </list>
+                                        <!-- Same form view as department -->
+                                        <form string="Key Result">
+                                            <sheet>
+                                                <div class="oe_title">
+                                                    <label for="key_objective_breakdown"/>
+                                                    <h1>
+                                                        <field name="key_objective_breakdown" 
+                                                                options="{'no_create': True, 'no_open': True}"
+                                                                domain="[('okr_template_id', '=', parent.id), ('breakdown_type', '=', result_type)]"
+                                                                placeholder="Select Objective Breakdown"/>
+                                                    </h1>
+                                                </div>
+                                                
+                                                <group>
+                                                    <group string="Measurement Configuration">
+                                                        <field name="team_id" 
+                                                            options="{'no_create': True, 'no_open': True}"
+                                                            domain="[('company_id', '=', parent.company_id), 
+                                                                    ('department_id', '=', parent.department_id)]"/>
+                                                        <field name="breakdown_priority" readonly="1"/>
+                                                        <field name="metric" 
+                                                            options="{'no_open': True}"
+                                                            help="Type of measurement:\n• Percentage: For percentage-based metrics\n• Count: For numeric quantities\n• Rating: For scale-based ratings\n• Score: For points-based scoring"/>
+                                                        <field name="available_weightage" readonly="1"/>
+                                                        <field name="distributed_weightage"/>
+                                                    </group>
+                                                    <group string="Achievement">
+                                                        <!-- <field name="achieve" 
+                                                            help="Achievement status or assessment (To be configured)"
+                                                            placeholder="Enter achievement details"/> -->
+                                                        <field name="sequence"/>
+                                                    </group>
+                                                </group>
+
+                                                <group string="Target Value Configuration">
+                                                    <group string="Target Specification">
+                                                        <label for="target_operator" string="Target Criteria"/>
+                                                        <div class="o_row">
+                                                            <field name="target_operator" 
+                                                                class="oe_inline"
+                                                                help="Comparison operator (=, ≠, &gt;, &lt;, ≥, ≤)"/>
+                                                            <field name="target_value" 
+                                                                class="oe_inline"
+                                                                help="Target numeric value to achieve"/>
+                                                            <field name="target_unit" 
+                                                                placeholder="Unit (e.g., units, %, hours)" 
+                                                                class="oe_inline"
+                                                                help="Unit of measurement"/>
+                                                        </div>
+                                                    </group>
+                                                    <group>
+                                                        <field name="target_period" 
+                                                            placeholder="Time period (e.g., Q1, monthly)"
+                                                            help="Period for target achievement"/>
+                                                        <field name="target_display" readonly="1"
+                                                            help="Formatted target display"/>
+                                                    </group>
+                                                </group>
+
+                                                <group string="Actual Value Configuration">
+                                                    <group string="Actual Achievement">
+                                                        <label for="actual_operator" string="Actual Criteria"/>
+                                                        <div class="o_row">
+                                                            <field name="actual_operator" 
+                                                                class="oe_inline"
+                                                                help="Comparison operator for actual value"/>
+                                                            <field name="actual_value" 
+                                                                class="oe_inline"
+                                                                help="Actual numeric value achieved/measured"/>
+                                                            <field name="actual_unit" 
+                                                                placeholder="Unit" 
+                                                                class="oe_inline"
+                                                                help="Unit of actual measurement"/>
+                                                        </div>
+                                                    </group>
+                                                    <group>
+                                                        <field name="actual_period" 
+                                                            placeholder="Time period"
+                                                            help="Period of actual measurement"/>
+                                                        <field name="actual_display" readonly="1"
+                                                            help="Formatted actual value display"/>
+                                                    </group>
+                                                </group>
+                                                <field name="result_type" invisible="1" force_save="1"/>
+                                            </sheet>
+                                        </form>
+                                    </field>
+
+                                    <group string="Common Key Results &amp; Weightage Distribution" name="common_weightage">
+                                        <group string="Weightage Distributed from Objective Weightage">
+                                            <label for="team_id" string="Available Weightage"/>
+                                            <div>
+                                                <field name="allocated_common" readonly="1" class="oe_inline"/> %
+                                            </div>
+                                        </group>
+                                        <group string="Currently Distributed">
+                                            <label for="team_id" string="Total Distributed"/>
+                                            <div>
+                                                <field name="common_distributed_total" readonly="1" class="oe_inline"
+                                                    decoration-danger="common_distributed_total &gt; allocated_common"
+                                                    decoration-success="common_distributed_total &lt;= allocated_common"/> %
+                                            </div>
+                                        </group>
+                                    </group>
+                                    <!-- COMMON KEY RESULTS LIST VIEW -->
+                                    <field name="common_key_result_ids" context="{'weightage_type': 'common'}" nolabel="1">
+                                        <list editable="bottom" class="o_key_result_list">
+                                            <!-- Common list fields -->
+                                            <field name="sequence" widget="handle"/>
+                                            <field name="key_objective_breakdown"
+                                                    options="{'no_create': True, 'no_open': True}"
+                                                    domain="[('okr_template_id', '=', parent.id), ('breakdown_type', '=', 'common')]"
+                                                    width="150"/>
+                                            <field name="breakdown_priority" 
+                                                decoration-danger="breakdown_priority == 'high'"
+                                                decoration-warning="breakdown_priority == 'medium'"
+                                                decoration-info="breakdown_priority == 'low'"
+                                                width="100"/>
+                                            <field name="team_id" 
+                                                options="{'no_create': True, 'no_open': True}"
+                                                domain="[('company_id', '=', parent.company_id), 
+                                                        ('department_id', '=', parent.department_id)]"
+                                                width="120"/>
+                                            <field name="metric" 
+                                                options="{'no_open': True}"
+                                                width="120"/>
+                                            <field name="actual_operator" optional="hide"/>
+                                            <field name="actual_value" width="100"/>
+                                            <field name="target_operator" optional="hide"/>
+                                            <field name="target_value" width="100"/>
+                                            <!-- <field name="achieve" 
+                                                readonly="0"
+                                                width="100"
+                                                help="Achievement status or assessment"/> -->
+                                            <field name="distributed_weightage" sum="Total Distributed %"/>
+                                        </list>
+                                        <!-- Same form view as department -->
+                                        <form string="Key Result">
+                                            <sheet>
+                                                <div class="oe_title">
+                                                    <label for="key_objective_breakdown"/>
+                                                    <h1>
+                                                        <field name="key_objective_breakdown" 
+                                                                options="{'no_create': True, 'no_open': True}"
+                                                                domain="[('okr_template_id', '=', parent.id), ('breakdown_type', '=', result_type)]"
+                                                                placeholder="Select Objective Breakdown"/>
+                                                    </h1>
+                                                </div>
+                                                
+                                                <group>
+                                                    <group string="Measurement Configuration">
+                                                        <field name="team_id" 
+                                                            options="{'no_create': True, 'no_open': True}"
+                                                            domain="[('company_id', '=', parent.company_id), 
+                                                                    ('department_id', '=', parent.department_id)]"/>
+                                                        <field name="breakdown_priority" readonly="1"/>
+                                                        <field name="metric" 
+                                                            options="{'no_open': True}"
+                                                            help="Type of measurement:\n• Percentage: For percentage-based metrics\n• Count: For numeric quantities\n• Rating: For scale-based ratings\n• Score: For points-based scoring"/>
+                                                        <field name="available_weightage" readonly="1"/>
+                                                        <field name="distributed_weightage"/>
+                                                    </group>
+                                                    <group string="Achievement">
+                                                        <!-- <field name="achieve" 
+                                                            help="Achievement status or assessment (To be configured)"
+                                                            placeholder="Enter achievement details"/> -->
+                                                        <field name="sequence"/>
+                                                    </group>
+                                                </group>
+
+                                                <group string="Target Value Configuration">
+                                                    <group string="Target Specification">
+                                                        <label for="target_operator" string="Target Criteria"/>
+                                                        <div class="o_row">
+                                                            <field name="target_operator" 
+                                                                class="oe_inline"
+                                                                help="Comparison operator (=, ≠, &gt;, &lt;, ≥, ≤)"/>
+                                                            <field name="target_value" 
+                                                                class="oe_inline"
+                                                                help="Target numeric value to achieve"/>
+                                                            <field name="target_unit" 
+                                                                placeholder="Unit (e.g., units, %, hours)" 
+                                                                class="oe_inline"
+                                                                help="Unit of measurement"/>
+                                                        </div>
+                                                    </group>
+                                                    <group>
+                                                        <field name="target_period" 
+                                                            placeholder="Time period (e.g., Q1, monthly)"
+                                                            help="Period for target achievement"/>
+                                                        <field name="target_display" readonly="1"
+                                                            help="Formatted target display"/>
+                                                    </group>
+                                                </group>
+
+                                                <group string="Actual Value Configuration">
+                                                    <group string="Actual Achievement">
+                                                        <label for="actual_operator" string="Actual Criteria"/>
+                                                        <div class="o_row">
+                                                            <field name="actual_operator" 
+                                                                class="oe_inline"
+                                                                help="Comparison operator for actual value"/>
+                                                            <field name="actual_value" 
+                                                                class="oe_inline"
+                                                                help="Actual numeric value achieved/measured"/>
+                                                            <field name="actual_unit" 
+                                                                placeholder="Unit" 
+                                                                class="oe_inline"
+                                                                help="Unit of actual measurement"/>
+                                                        </div>
+                                                    </group>
+                                                    <group>
+                                                        <field name="actual_period" 
+                                                            placeholder="Time period"
+                                                            help="Period of actual measurement"/>
+                                                        <field name="actual_display" readonly="1"
+                                                            help="Formatted actual value display"/>
+                                                    </group>
+                                                </group>
+                                                <field name="result_type" invisible="1" force_save="1"/>
+                                            </sheet>
+                                        </form>
+                                    </field>
+                            </group>
+                            <!-- Keep original field for compatibility but make it invisible -->
+                            <field name="key_result_ids" invisible="1"/>
+                        </page>
+
+                        <!-- General Info -->
+                        <page string="ℹ️ General Info" name="general_info">
+                            <group>
+                                <field name="description" 
+                                       widget="html"
+                                       placeholder="Additional notes and information..."
+                                       options="{'style-inline': true}"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                
+            </form>
+        </field>
+    </record>
+
+    <!-- Form View for Objective Breakdown -->
+    <record id="view_oh_appraisal_objective_breakdown_form" model="ir.ui.view">
+        <field name="name">oh.appraisal.objective.breakdown.form</field>
+        <field name="model">oh.appraisal.objective.breakdown</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="objective_item"/>
+                            <field name="priority"/>
+                            <field name="sequence"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- list View with Priority Colors -->
+    <record id="view_oh_appraisal_objective_breakdown_list" model="ir.ui.view">
+        <field name="name">oh.appraisal.objective.breakdown.list</field>
+        <field name="model">oh.appraisal.objective.breakdown</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" decoration-danger="priority == 'high'" decoration-warning="priority == 'medium'" decoration-info="priority == 'low'">
+                <field name="sequence" widget="handle"/>
+                <field name="objective_item"/>
+                <field name="priority"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- list View -->
+    <record id="oh_appraisal_okr_template_view_list" model="ir.ui.view">
+        <field name="name">oh.appraisal.okr.template.list</field>
+        <field name="model">oh.appraisal.okr.template</field>
+        <field name="arch" type="xml">
+            <list string="OKR Templates" 
+                  decoration-info="priority=='high'"
+                  decoration-muted="active==False">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="goal"/>
+                <field name="priority" widget="badge" 
+                       decoration-danger="priority=='high'"
+                       decoration-warning="priority=='medium'"
+                       decoration-success="priority=='low'"/>
+                <field name="department_id"/>
+                <field name="selected_teams_display" string="Team"/>
+                <field name="start_date"/>
+                <field name="end_date"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="active" invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Search View -->
+    <record id="oh_appraisal_okr_template_view_search" model="ir.ui.view">
+        <field name="name">oh.appraisal.okr.template.search</field>
+        <field name="model">oh.appraisal.okr.template</field>
+        <field name="arch" type="xml">
+            <search string="Search OKR Templates">
+                <field name="name"/>
+                <field name="goal"/>
+                <field name="department_id"/>
+                <field name="company_id"/>
+                
+                <filter string="High Priority" name="high_priority" 
+                        domain="[('priority','=','high')]"/>
+                <filter string="Medium Priority" name="medium_priority" 
+                        domain="[('priority','=','medium')]"/>
+                <filter string="Low Priority" name="low_priority" 
+                        domain="[('priority','=','low')]"/>
+                
+                <separator/>
+                <filter string="Active" name="active" 
+                        domain="[('active','=',True)]"/>
+                <filter string="Archived" name="inactive" 
+                        domain="[('active','=',False)]"/>
+                
+                <group expand="0" string="Group By">
+                    <filter string="Priority" name="group_priority" 
+                            context="{'group_by':'priority'}"/>
+                    <filter string="Department" name="group_department" 
+                            context="{'group_by':'department_id'}"/>
+                    <filter string="Company" name="group_company" 
+                            context="{'group_by':'company_id'}"/>
+                    <filter string="Team" name="group_team" 
+                            context="{'group_by':'team_id'}"/>
+                    <filter string="Start Date" name="group_start_date" 
+                            context="{'group_by':'start_date'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_oh_appraisal_objective_breakdown_search" model="ir.ui.view">
+        <field name="name">oh.appraisal.objective.breakdown.search</field>
+        <field name="model">oh.appraisal.objective.breakdown</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="objective_item"/>
+                <separator/>
+                <filter string="High Priority" name="high_priority" 
+                        domain="[('priority', '=', 'high')]"/>
+                <filter string="Medium Priority" name="medium_priority" 
+                        domain="[('priority', '=', 'medium')]"/>
+                <filter string="Low Priority" name="low_priority" 
+                        domain="[('priority', '=', 'low')]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Priority" name="group_priority" 
+                            context="{'group_by': 'priority'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Kanban View -->
+    <record id="oh_appraisal_okr_template_view_kanban" model="ir.ui.view">
+        <field name="name">oh.appraisal.okr.template.kanban</field>
+        <field name="model">oh.appraisal.okr.template</field>
+        <field name="arch" type="xml">
+            <kanban class="o_kanban_mobile">
+                <field name="name"/>
+                <field name="priority"/>
+                <field name="department_id"/>
+                <field name="key_result_count"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="oe_kanban_content">
+                            <div class="o_kanban_record_title">
+                                <field name="name"/>
+                            </div>
+                            <div class="o_kanban_record_bottom">
+                                <div class="oe_kanban_bottom_left">
+                                    <field name="priority" widget="priority"/>
+                                    <span class="badge badge-pill"><field name="department_id"/></span>
+                                </div>
+                                <div class="oe_kanban_bottom_right">
+                                    <span><i class="fa fa-trophy"/> <field name="key_result_count"/> KRs</span>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_oh_appraisal_okr_template" model="ir.actions.act_window">
+        <field name="name">Assessment Framework Template</field>
+        <field name="res_model">oh.appraisal.okr.template</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="search_view_id" ref="oh_appraisal_okr_template_view_search"/>
+        <field name="context">{'search_default_active': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first OKR template!
+            </p>
+            <p>
+                Define Objectives and Key Results (OKRs) to measure and track performance effectively.
+            </p>
+        </field>
+    </record>
+</odoo>

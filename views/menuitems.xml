@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Configuration Menu -->
+    <menuitem id="menu_oh_appraisal_configuration"
+              name="Assessment Framework Templates"
+              parent="oh_appraisal.hr_appraisal_menu_root"
+              sequence="100"
+              groups="oh_appraisal.oh_appraisal_group_manager"/>
+
+    <!-- Master Template (Dashboard Interface) -->
+    <menuitem id="menu_oh_appraisal_master_dashboard"
+              name="Master Template"
+              parent="menu_oh_appraisal_configuration"
+              action="oh_app_ext_action_master_dashboard"
+              sequence="5"/>
+    
+    <!-- Teams -->
+    <menuitem id="menu_oh_appraisal_teams"
+              name="Teams"
+              parent="menu_oh_appraisal_configuration"
+              action="action_oh_appraisal_team"
+              sequence="10"/>
+    
+    <!-- Assessment Framework Template (OKR) -->
+    <menuitem id="menu_oh_appraisal_okr_template"
+              name="OKR Template"
+              parent="menu_oh_appraisal_configuration"
+              action="action_oh_appraisal_okr_template"
+              sequence="20"/>
+    
+    <!-- Scoring Scale Template -->
+    <menuitem id="menu_oh_appraisal_scoring"
+              name="Scoring Scale Template"
+              parent="menu_oh_appraisal_configuration"
+              action="action_oh_appraisal_scoring"
+              sequence="30"/>
+</odoo>
